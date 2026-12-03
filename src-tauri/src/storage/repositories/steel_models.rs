@@ -67,7 +67,7 @@ impl Default for RegistrationPolicy<'_> {
 
 const SELECT_MODEL: &str = "SELECT id, lineage_id, kind, version, source_task_id,
          model_sha256, manifest_json, artifact_json, model_base64, is_active, created_at
-         FROM steel_models WHERE workspace_id = ?1 AND id = ?2";
+         FROM steel_models";
 
 fn row_to_summary(row: &rusqlite::Row<'_>) -> rusqlite::Result<SteelModelSummary> {
     Ok(SteelModelSummary {
@@ -303,7 +303,11 @@ pub fn get(
     id: &str,
 ) -> Result<Option<SteelModelRecord>, String> {
     connection
-        .query_row(SELECT_MODEL, params![workspace_id, id], row_to_model)
+        .query_row(
+            &format!("{SELECT_MODEL} WHERE workspace_id = ?1 AND id = ?2"),
+            params![workspace_id, id],
+            row_to_model,
+        )
         .optional()
         .map_err(|error| error.to_string())
 }
@@ -316,7 +320,6 @@ pub fn list(
     let mut statement = connection
         .prepare(&format!(
             "{SELECT_MODEL}
-             FROM steel_models
              WHERE workspace_id = ?1 AND lineage_id = ?2
              ORDER BY version DESC"
         ))
@@ -383,7 +386,6 @@ pub fn list_all(
     let mut statement = connection
         .prepare(&format!(
             "{SELECT_MODEL}
-             FROM steel_models
              WHERE workspace_id = ?1
              ORDER BY lineage_id, version DESC"
         ))
@@ -403,10 +405,7 @@ pub fn set_active(
     let transaction = connection
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(|error| error.to_string())?;
-    let target = transaction
-        .query_row(SELECT_MODEL, params![workspace_id, id], row_to_model)
-        .optional()
-        .map_err(|error| error.to_string())?
+    let target = get(&transaction, workspace_id, id)?
         .ok_or_else(|| "model version was not found".to_string())?;
     transaction
         .execute(

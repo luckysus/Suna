@@ -6,13 +6,15 @@ use rusqlite::Connection;
 use serde_json::json;
 #[test]
 fn upgrade_from_real_version_43_preserves_configuration_frozen_hashes_and_foreign_keys() {
+    const ORIGINAL_VERSION: u32 = 43;
     let mut c = Connection::open_in_memory().unwrap();
     // Build the actual historical schema from its original migration sources.
-    for m in MIGRATIONS.iter().filter(|m| m.version <= 43) {
+    for m in MIGRATIONS.iter().filter(|m| m.version <= ORIGINAL_VERSION) {
         c.execute_batch(m.sql).unwrap();
         c.execute("INSERT INTO schema_migrations(version,applied_at) VALUES(?1,'synthetic-original-time')",[m.version]).unwrap();
     }
-    c.pragma_update(None, "user_version", 43).unwrap();
+    c.pragma_update(None, "user_version", ORIGINAL_VERSION)
+        .unwrap();
     let p = projects::save(
         &mut c,
         "local",
@@ -42,9 +44,13 @@ fn upgrade_from_real_version_43_preserves_configuration_frozen_hashes_and_foreig
     let old_rows: u32 = c
         .query_row("SELECT COUNT(*) FROM schema_migrations", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(old_rows, 43);
+    assert_eq!(old_rows, ORIGINAL_VERSION);
     let report = migrate(&mut c).unwrap();
-    assert_eq!(report.applied_versions, vec![44]);
+    let pending_versions: Vec<_> = MIGRATIONS
+        .iter()
+        .filter_map(|migration| (migration.version > ORIGINAL_VERSION).then_some(migration.version))
+        .collect();
+    assert_eq!(report.applied_versions, pending_versions);
     let after = artifacts::get(&c, "local", &id).unwrap();
     assert_eq!(before.content_sha256, after.content_sha256);
     assert_eq!(before.payload, after.payload);

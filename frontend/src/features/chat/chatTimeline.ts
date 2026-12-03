@@ -180,7 +180,7 @@ export function applyTimelineEvent(
       const lastContent = [...sealed].reverse().find((step) => step.kind === "content");
       if (!lastContent || lastContent.isFinal) return sealed;
       return sealed.map((step) =>
-        step.id === lastContent.id ? { ...step, isFinal: true, status: "completed" } : step,
+        step === lastContent ? { ...lastContent, isFinal: true, status: "completed" } : step,
       );
     }
     default:
@@ -219,9 +219,9 @@ export function finalAnswerFromTimeline(
   settled: boolean,
 ): string {
   if (!settled) return "";
-  const finals = steps.filter((step) => step.kind === "content" && step.isFinal);
-  if (finals.length > 0) return finals[finals.length - 1].detail.trim();
   const contents = steps.filter((step) => step.kind === "content");
+  const finals = contents.filter((step) => step.isFinal);
+  if (finals.length > 0) return finals[finals.length - 1].detail.trim();
   if (contents.length > 0) return contents[contents.length - 1].detail.trim();
   return assistantText.trim();
 }
