@@ -956,7 +956,15 @@ fn mineru_rejects_zip_path_traversal() {
 
 #[test]
 fn mineru_rejects_zip_symlink() {
-    let archive = zip_with_unix_mode("paper/link", b"target", 0o120777);
+    let mut writer = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    writer
+        .add_symlink(
+            "paper/link",
+            "target",
+            zip::write::SimpleFileOptions::default(),
+        )
+        .expect("write symlink fixture");
+    let archive = writer.finish().expect("finish archive").into_inner();
     let error = mineru_download_from_mock(archive, "application/zip", Vec::new(), Vec::new(), None)
         .unwrap_err();
 
@@ -2590,13 +2598,6 @@ fn mineru_poll_server(body: &'static str, batch_id: &'static str) -> (String, Jo
         write_http_response(&mut stream, "200 OK", "application/json", &[], body);
     });
     (format!("http://{address}"), server)
-}
-
-fn zip_with_unix_mode(path: &str, content: &[u8], mode: u32) -> Vec<u8> {
-    let mut archive = zip_fixture(path, content);
-    let central = zip_signature_offset(&archive, b"PK\x01\x02");
-    set_zip_u32(&mut archive, central + 38, mode << 16);
-    archive
 }
 
 fn zip_signature_offset(archive: &[u8], signature: &[u8; 4]) -> usize {

@@ -1,3 +1,4 @@
+use crate::providers::http::{build_client, HttpClientConfig};
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use std::time::Duration;
@@ -63,10 +64,11 @@ fn normalize_base_url(base_url: Option<&str>) -> String {
 
 pub async fn check_status(base_url: Option<String>) -> OllamaStatus {
     let base = normalize_base_url(base_url.as_deref());
-    let client = reqwest::Client::builder()
-        .connect_timeout(Duration::from_secs(3))
-        .timeout(Duration::from_secs(5))
-        .build();
+    let client = build_client(&HttpClientConfig {
+        connect_timeout: Duration::from_secs(3),
+        request_timeout: Duration::from_secs(5),
+        ..Default::default()
+    });
     let client = match client {
         Ok(client) => client,
         Err(error) => {
@@ -99,10 +101,11 @@ pub async fn check_status(base_url: Option<String>) -> OllamaStatus {
 
 pub async fn list_models(base_url: Option<String>) -> Result<Vec<OllamaModelTag>, String> {
     let base = normalize_base_url(base_url.as_deref());
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(10))
-        .build()
-        .map_err(|error| error.to_string())?;
+    let client = build_client(&HttpClientConfig {
+        request_timeout: Duration::from_secs(10),
+        ..Default::default()
+    })
+    .map_err(|error| error.to_string())?;
     let response = client
         .get(format!("{base}/api/tags"))
         .send()
@@ -134,10 +137,11 @@ pub async fn download_model_with_events(
 ) -> Result<(), String> {
     let base = normalize_base_url(base_url.as_deref());
     let task_id = uuid::Uuid::new_v4().to_string();
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(3600))
-        .build()
-        .map_err(|error| error.to_string())?;
+    let client = build_client(&HttpClientConfig {
+        request_timeout: Duration::from_secs(3600),
+        ..Default::default()
+    })
+    .map_err(|error| error.to_string())?;
     let response = client
         .post(format!("{base}/api/pull"))
         .json(&serde_json::json!({ "name": model_name, "stream": true }))

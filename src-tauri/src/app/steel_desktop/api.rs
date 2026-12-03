@@ -201,7 +201,7 @@ async fn local_knowledge_http_contract() -> Result<(), Box<dyn std::error::Error
         authorize,
     ));
     let server = tokio::spawn(async move { axum::serve(listener, server).await });
-    let client = reqwest::Client::builder().no_proxy().build()?;
+    let client = crate::providers::http::build_no_redirect_client(&Default::default())?;
     let root = "/api/desktop/knowledge/libraries";
     let request = |method, path: &str| {
         client

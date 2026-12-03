@@ -170,15 +170,15 @@ where
                     // Signal cancel so the provider stream can abort cooperatively,
                     // then give a short grace period before dropping the future.
                     timed_out.store(true, std::sync::atomic::Ordering::SeqCst);
-                    tokio::select! {
-                        result = &mut generation => result,
-                        _ = tokio::time::sleep(std::time::Duration::from_millis(250)) => {
-                            Err(ProviderError::new(
-                                crate::providers::http::ProviderErrorCode::Timeout,
-                                None,
-                                "single model request timed out",
-                            ))
-                        }
+                    let _ = tokio::time::timeout(std::time::Duration::from_millis(250), &mut generation).await;
+                    if cancellation.is_cancelled() {
+                        Err(ProviderError::cancelled())
+                    } else {
+                        Err(ProviderError::new(
+                            crate::providers::http::ProviderErrorCode::Timeout,
+                            None,
+                            "single model request timed out",
+                        ))
                     }
                 },
                 _ = async { while !cancellation.is_cancelled() { tokio::time::sleep(std::time::Duration::from_millis(50)).await; } } => Err(ProviderError::cancelled()),

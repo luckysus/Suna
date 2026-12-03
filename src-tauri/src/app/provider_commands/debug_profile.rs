@@ -90,10 +90,11 @@ async fn debug_asr(
                 .unwrap_or_else(|| "whisper-1".to_string()),
         )
         .part("file", part);
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(300))
-        .build()
-        .map_err(|error| error.to_string())?;
+    let client = crate::providers::http::build_client(&crate::providers::http::HttpClientConfig {
+        request_timeout: std::time::Duration::from_secs(300),
+        ..Default::default()
+    })
+    .map_err(|error| error.to_string())?;
     let response = client
         .post(url)
         .bearer_auth(api_key)

@@ -31,7 +31,7 @@ async fn serve(
     Ok(Desktop {
         address: format!("http://{host}"),
         token,
-        client: Client::builder().no_proxy().build()?,
+        client: crate::providers::http::build_no_redirect_client(&Default::default())?,
         task,
     })
 }

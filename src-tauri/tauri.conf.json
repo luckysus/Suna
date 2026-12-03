@@ -23,6 +23,9 @@
     "targets": ["nsis"],
     "icon": [
       "icons/icon.ico"
-    ]
+    ],
+    "resources": {
+      "../domain-packs/steel": "domain-packs/steel"
+    }
   }
 }

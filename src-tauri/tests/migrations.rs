@@ -206,6 +206,18 @@ fn seed_database_at_version(connection: &mut Connection, version: u32) {
             44,
             include_str!("../src/storage/migrations/0044_research_workflow_templates.sql"),
         ),
+        (
+            45,
+            include_str!("../src/storage/migrations/0045_provider_model_type.sql"),
+        ),
+        (
+            46,
+            include_str!("../src/storage/migrations/0046_provider_profile_metadata.sql"),
+        ),
+        (
+            47,
+            include_str!("../src/storage/migrations/0047_agent_feedback.sql"),
+        ),
     ];
 
     assert_eq!(

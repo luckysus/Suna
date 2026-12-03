@@ -222,26 +222,18 @@ fn command_registration_has_a_single_module() {
     assert!(!app.contains("tauri::generate_handler!"));
 }
 #[test]
-fn tauri_frontend_hooks_run_from_the_frontend_directory() {
-    let config = source(manifest_dir().join("tauri.conf.json"));
-
+fn tauri_frontend_hooks_build_the_desktop_frontend() {
+    let config: serde_json::Value =
+        serde_json::from_str(&source(manifest_dir().join("tauri.conf.json"))).unwrap();
+    let build = &config["build"];
+    for hook in ["beforeDevCommand", "beforeBuildCommand"] {
+        assert_eq!(build[hook]["cwd"], "../steel-frontend");
+        assert_eq!(build[hook]["script"], "npm run build");
+    }
+    assert_eq!(build["frontendDist"], "../steel-frontend/dist");
     assert!(
-        config.contains(r#""beforeDevCommand": {"#)
-            && config.contains(r#""script": "npm run dev -- --host 127.0.0.1""#),
-        "beforeDevCommand must run the frontend development script"
-    );
-    assert!(
-        config.contains(r#""beforeBuildCommand": {"#)
-            && config.contains(r#""script": "npm run build""#),
-        "beforeBuildCommand must run the frontend build script"
-    );
-    assert!(
-        config.matches(r#""cwd": "../frontend""#).count() >= 2,
-        "Tauri frontend hooks must use the frontend working directory"
-    );
-    assert!(
-        config.contains(r#""devUrl": "http://127.0.0.1:1420""#),
-        "Tauri must use Suna's isolated development port"
+        build["devUrl"].is_null(),
+        "desktop assets use the loopback server"
     );
 }
 
@@ -819,9 +811,11 @@ fn concrete_provider_construction_is_confined_to_provider_adapters() {
 }
 
 #[test]
-fn desktop_rust_source_has_no_web_api_or_private_cloud_boundary() {
+fn desktop_api_routes_stay_in_loopback_module_without_private_cloud_endpoints() {
     let source_root = manifest_dir().join("src");
     let provider_root = source_root.join("providers");
+    let desktop_routes = source_root.join("app/steel_desktop");
+    assert!(source(desktop_routes.join("mod.rs")).contains("Ipv4Addr::LOCALHOST"));
     let forbidden = [
         "47.93.203.36",
         "43.155.210.216",
@@ -836,6 +830,9 @@ fn desktop_rust_source_has_no_web_api_or_private_cloud_boundary() {
         }
         let module = source(&path);
         for value in forbidden {
+            if value == "\"/api/" && path.starts_with(&desktop_routes) {
+                continue;
+            }
             assert!(
                 !module.contains(value),
                 "{} contains a Web/private-cloud endpoint marker: {value}",

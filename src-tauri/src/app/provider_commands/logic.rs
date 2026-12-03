@@ -616,7 +616,7 @@ fn models_probe_url(profile: &ProviderProfile) -> String {
             format!("{}/models", url.strip_suffix("/messages").unwrap_or(&url))
         }
         _ => {
-            let url = crate::providers::openai::normalize_openai_chat_url(&profile.base_url);
+            let url = crate::providers::normalize_openai_chat_url(&profile.base_url);
             format!(
                 "{}/models",
                 url.strip_suffix("/chat/completions").unwrap_or(&url)

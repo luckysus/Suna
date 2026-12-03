@@ -1,11 +1,10 @@
 use crate::agent::desktop::{
     append_agent_message, append_failed_agent_message, assistant_content_for_stream_result,
-    build_agent_response_json, load_partial_assistant_text, prepare_chat, prepare_summary,
-    save_summary, LocalAgentChatRequest,
+    build_agent_response_json, load_partial_assistant_text, prepare_chat, LocalAgentChatRequest,
 };
 use crate::agent::runtime::RuntimeHost;
 use crate::app::desktop_agent_runtime::run_standard_agent;
-use crate::app::desktop_stream::stream_llm_answer;
+use crate::app::desktop_summary_commands::summarize_after_chat;
 use crate::db::{current_workspace_id, with_conn_mut, DbState};
 use crate::storage::secrets::SecretState;
 use serde_json::Value;
@@ -125,39 +124,7 @@ pub async fn desktop_agent_chat(
     })?;
 
     if !streamed.stopped {
-        match with_conn_mut(&db, |conn| {
-            prepare_summary(conn, workspace_id, &conversation_id, None, secrets.store())
-        }) {
-            Ok(Ok(summary)) => match stream_llm_answer(
-                &agent_state,
-                &run_id,
-                &summary.config,
-                &summary.prompt,
-                "summarize",
-            )
-            .await
-            {
-                Ok(summary_answer)
-                    if !summary_answer.stopped && !summary_answer.text.trim().is_empty() =>
-                {
-                    if let Err(error) = with_conn_mut(&db, |conn| {
-                        save_summary(
-                            conn,
-                            workspace_id,
-                            &conversation_id,
-                            summary_answer.text.trim(),
-                            Some(summary.plan.covered_message_id.clone()),
-                        )
-                    }) {
-                        log::warn!("conversation summary save failed: {error}");
-                    }
-                }
-                Ok(_) => {}
-                Err(error) => log::warn!("conversation summary generation failed: {error}"),
-            },
-            Ok(Err(_)) => {}
-            Err(error) => log::warn!("conversation summary prepare failed: {error}"),
-        }
+        summarize_after_chat(&db, &secrets, &agent_state, &conversation_id, &run_id).await;
     }
     agent_state.clear_cancelled(&run_id);
     Ok(response)

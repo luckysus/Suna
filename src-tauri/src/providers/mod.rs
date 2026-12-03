@@ -14,6 +14,7 @@ use self::capabilities::{
 };
 use self::http::{ProviderError, ProviderErrorCode};
 use self::ollama::OllamaProvider;
+pub(crate) use self::openai::normalize_openai_chat_url;
 use self::openai::OpenAiProvider;
 use self::profiles::{ProviderCapability, ProviderKind, ProviderProfile};
 use self::siliconflow::RetrievalProvider;

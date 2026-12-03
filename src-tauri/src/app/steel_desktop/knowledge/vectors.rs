@@ -1,5 +1,6 @@
 use super::*;
 use crate::app::steel_desktop::model::{Model, ModelView, SaveModel};
+use crate::providers::http::{build_no_redirect_client, HttpClientConfig};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::time::Duration;
@@ -68,11 +69,11 @@ impl Embedder {
             "{:x}",
             Sha256::digest(format!("{}\n{}", model.base_url, model.model))
         );
-        let client = reqwest::Client::builder()
-            .timeout(Duration::from_secs(40))
-            .redirect(reqwest::redirect::Policy::none())
-            .build()
-            .map_err(ApiError::storage)?;
+        let client = build_no_redirect_client(&HttpClientConfig {
+            request_timeout: Duration::from_secs(40),
+            ..Default::default()
+        })
+        .map_err(ApiError::storage)?;
         Ok(Self {
             client,
             model,

@@ -83,3 +83,46 @@ pub async fn desktop_summarize_conversation(
         folded_tokens: prepared.plan.folded_tokens,
     })
 }
+
+pub(crate) async fn summarize_after_chat(
+    db: &tauri::State<'_, DbState>,
+    secrets: &SecretState,
+    agent_state: &tauri::State<'_, RuntimeHost>,
+    conversation_id: &str,
+    run_id: &str,
+) {
+    let workspace_id = current_workspace_id();
+    match with_conn_mut(db, |conn| {
+        prepare_summary(conn, workspace_id, conversation_id, None, secrets.store())
+    }) {
+        Ok(Ok(summary)) => match stream_llm_answer(
+            agent_state,
+            run_id,
+            &summary.config,
+            &summary.prompt,
+            "summarize",
+        )
+        .await
+        {
+            Ok(summary_answer)
+                if !summary_answer.stopped && !summary_answer.text.trim().is_empty() =>
+            {
+                if let Err(error) = with_conn_mut(db, |conn| {
+                    save_summary(
+                        conn,
+                        workspace_id,
+                        conversation_id,
+                        summary_answer.text.trim(),
+                        Some(summary.plan.covered_message_id.clone()),
+                    )
+                }) {
+                    log::warn!("conversation summary save failed: {error}");
+                }
+            }
+            Ok(_) => {}
+            Err(error) => log::warn!("conversation summary generation failed: {error}"),
+        },
+        Ok(Err(_)) => {}
+        Err(error) => log::warn!("conversation summary prepare failed: {error}"),
+    }
+}
