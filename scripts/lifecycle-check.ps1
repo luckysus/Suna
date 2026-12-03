@@ -111,17 +111,18 @@ $unicodeInstallDirectoryName = -join ([char[]](0x5B89, 0x88C5, 0x8DEF, 0x5F84))
 $unicodeDataDirectoryName = -join ([char[]](0x7528, 0x6237, 0x6570, 0x636E))
 $installRoot = Join-Path $tempRoot $unicodeInstallDirectoryName
 $dataRoot = Join-Path $tempRoot $unicodeDataDirectoryName
-$oldSunaDataDir = $env:SUNA_DATA_DIR
+$oldDesktopDataDir = $env:STEEL_DESKTOP_DATA_DIR
 
 try {
     if (-not (Test-Path -LiteralPath $tauriConfigPath -PathType Leaf)) {
         throw "Tauri configuration is missing: $tauriConfigPath"
     }
-    $tauriConfig = Get-Content -LiteralPath $tauriConfigPath -Raw | ConvertFrom-Json
+    $tauriConfig = Get-Content -LiteralPath $tauriConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
     $identifier = [string]$tauriConfig.identifier
     if ([string]::IsNullOrWhiteSpace($identifier)) {
         throw "Tauri application identifier is missing"
     }
+    $executableName = "$($tauriConfig.mainBinaryName).exe"
 
     New-Item -ItemType Directory -Path $installRoot, $dataRoot -Force | Out-Null
     $installProcess = Start-Process -FilePath $installer.FullName -ArgumentList @("/S", "/D=$installRoot") -Wait -PassThru
@@ -129,15 +130,15 @@ try {
         throw "Installer exited with code $($installProcess.ExitCode)"
     }
 
-    $application = Get-ChildItem -LiteralPath $installRoot -Filter "Suna.exe" -File -Recurse | Select-Object -First 1
+    $application = Get-ChildItem -LiteralPath $installRoot -Filter $executableName -File -Recurse | Select-Object -First 1
     if ($null -eq $application) {
-        throw "Installed Suna.exe was not found under $installRoot"
+        throw "Installed $executableName was not found under $installRoot"
     }
 
-    $env:SUNA_DATA_DIR = $dataRoot
+    $env:STEEL_DESKTOP_DATA_DIR = $dataRoot
     $applicationProcess = Start-Process -FilePath $application.FullName -WorkingDirectory $installRoot -PassThru
     $applicationDataDirectory = $dataRoot
-    $databasePath = Join-Path $applicationDataDirectory "suna.sqlite3"
+    $databasePath = Join-Path $applicationDataDirectory "steel-agent.sqlite3"
     if (-not (Wait-For-ApplicationReady -Process $applicationProcess -DatabasePath $databasePath -Phase "Installer smoke")) {
         if (-not $applicationProcess.HasExited) {
             Stop-Process -Id $applicationProcess.Id -Force
@@ -175,11 +176,7 @@ try {
     Write-Output "Installer smoke passed: install, launch, app-data database creation, uninstall, Unicode path, and data retention."
 }
 finally {
-    if ($null -eq $oldSunaDataDir) {
-        Remove-Item Env:\SUNA_DATA_DIR -ErrorAction SilentlyContinue
-    } else {
-        $env:SUNA_DATA_DIR = $oldSunaDataDir
-    }
+    $env:STEEL_DESKTOP_DATA_DIR = $oldDesktopDataDir
     if (Test-Path -LiteralPath $tempRoot) {
         Remove-Item -LiteralPath $tempRoot -Recurse -Force
         if (Test-Path -LiteralPath $tempRoot) {

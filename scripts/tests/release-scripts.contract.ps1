@@ -7,7 +7,7 @@ $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $rustRoot = Join-Path $repoRoot "src-tauri"
 $tauriConfigPath = Join-Path $rustRoot "tauri.conf.json"
-$tauriConfig = Get-Content -LiteralPath $tauriConfigPath -Raw | ConvertFrom-Json
+$tauriConfig = Get-Content -LiteralPath $tauriConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
 $iconProperty = $tauriConfig.bundle.PSObject.Properties["icon"]
 if ($null -eq $iconProperty) {
     throw "tauri.conf.json must declare bundle.icon for Windows packaging"
@@ -74,9 +74,8 @@ if ($buildReleaseContent -notmatch '@\(\$releaseArtifacts\)\.Count') {
     throw "build-release.ps1 must count collected release artifacts through an array wrapper for single-bundle builds"
 }
 
-$resourceProperties = @($tauriConfig.bundle.resources.PSObject.Properties.Name)
-if ($resourceProperties -notcontains "resources/compute-worker") {
-    throw "tauri.conf.json must bundle the packaged compute worker"
+if ($buildReleaseContent -notmatch '\$resources\[\$relativeWorkerResourcePath\]\s*=\s*"compute-worker"') {
+    throw "The release resource layer must bundle the packaged compute worker"
 }
 if ($buildReleaseContent -notmatch "suna-python-worker-sbom.cdx.json") {
     throw "release artifacts must include the Python Worker SBOM generated from uv.lock"

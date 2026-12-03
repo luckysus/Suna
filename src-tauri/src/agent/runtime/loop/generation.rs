@@ -54,12 +54,12 @@ impl ReasoningSpan {
             let duration = elapsed.max(1);
             self.total_ms = self.total_ms.saturating_add(duration);
             if sink_error.is_none() {
-                if let Err(error) = sink.record(AgentEventData::ReasoningCompleted(
-                    ReasoningCompleted {
+                if let Err(error) =
+                    sink.record(AgentEventData::ReasoningCompleted(ReasoningCompleted {
                         message_id,
                         duration_ms: duration,
-                    },
-                )) {
+                    }))
+                {
                     *sink_error = Some(error);
                 }
             }

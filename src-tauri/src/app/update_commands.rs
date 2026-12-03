@@ -116,7 +116,8 @@ fn pick_setup_asset(assets: &[AssetJson]) -> Option<String> {
 }
 
 fn validate_download_url(url: &str) -> Result<(), String> {
-    let parsed = reqwest::Url::parse(url).map_err(|error| format!("invalid download url: {error}"))?;
+    let parsed =
+        reqwest::Url::parse(url).map_err(|error| format!("invalid download url: {error}"))?;
     if parsed.scheme() != "https" {
         return Err("download url must use https".into());
     }
@@ -127,7 +128,10 @@ fn validate_download_url(url: &str) -> Result<(), String> {
         "release-assets.githubusercontent.com",
         "gitee.com",
     ];
-    if ALLOWED.iter().any(|allowed| host == *allowed || host.ends_with(&format!(".{allowed}"))) {
+    if ALLOWED
+        .iter()
+        .any(|allowed| host == *allowed || host.ends_with(&format!(".{allowed}")))
+    {
         Ok(())
     } else {
         Err(format!("download host is not allowed: {host}"))
@@ -135,7 +139,8 @@ fn validate_download_url(url: &str) -> Result<(), String> {
 }
 
 fn installer_temp_path(version: &str) -> PathBuf {
-    let safe = normalize_version(version).replace(['/', '\\', ':', '*', '?', '"', '<', '>', '|'], "_");
+    let safe =
+        normalize_version(version).replace(['/', '\\', ':', '*', '?', '"', '<', '>', '|'], "_");
     std::env::temp_dir().join(format!("{SETUP_PREFIX}{safe}{SETUP_SUFFIX}"))
 }
 
@@ -185,9 +190,7 @@ async fn fetch_one(
     }
     Ok(Some(RemoteRelease {
         version: normalize_version(&release.tag_name),
-        url: release
-            .html_url
-            .unwrap_or_else(|| fallback_url.to_string()),
+        url: release.html_url.unwrap_or_else(|| fallback_url.to_string()),
         download_url: pick_setup_asset(&release.assets),
         published_at: release.published_at,
         source,
@@ -202,7 +205,13 @@ async fn fetch_both(client: &reqwest::Client) -> Result<Vec<RemoteRelease>, Stri
         "GitHub",
         "application/vnd.github+json",
     );
-    let gitee = fetch_one(client, GITEE_API, GITEE_RELEASES, "Gitee", "application/json");
+    let gitee = fetch_one(
+        client,
+        GITEE_API,
+        GITEE_RELEASES,
+        "Gitee",
+        "application/json",
+    );
     let (github, gitee) = tokio::join!(github, gitee);
 
     let mut remotes = Vec::new();
@@ -232,7 +241,11 @@ fn pick_best(remotes: Vec<RemoteRelease>) -> RemoteRelease {
         .into_iter()
         .max_by(|left, right| {
             cmp_version(&left.version, &right.version)
-                .then_with(|| left.download_url.is_some().cmp(&right.download_url.is_some()))
+                .then_with(|| {
+                    left.download_url
+                        .is_some()
+                        .cmp(&right.download_url.is_some())
+                })
                 .then_with(|| (left.source == "GitHub").cmp(&(right.source == "GitHub")))
         })
         .expect("non-empty remotes")
@@ -298,7 +311,8 @@ pub async fn download_update_installer(
 
     let total = response.content_length().filter(|&n| n > 0);
     let mut stream = response.bytes_stream();
-    let mut file = std::fs::File::create(&path).map_err(|error| format!("无法写入临时文件：{error}"))?;
+    let mut file =
+        std::fs::File::create(&path).map_err(|error| format!("无法写入临时文件：{error}"))?;
     let mut downloaded = 0_u64;
     let mut last_percent: Option<u8> = None;
 
@@ -321,9 +335,8 @@ pub async fn download_update_installer(
             format!("写入失败：{error}")
         })?;
         downloaded = downloaded.saturating_add(chunk.len() as u64);
-        let percent = total.map(|total_bytes| {
-            ((downloaded.saturating_mul(100)) / total_bytes).min(100) as u8
-        });
+        let percent = total
+            .map(|total_bytes| ((downloaded.saturating_mul(100)) / total_bytes).min(100) as u8);
         if percent != last_percent {
             last_percent = percent;
             let _ = app.emit(
@@ -395,7 +408,9 @@ fn launch_silent_installer(_path: &Path) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{cmp_version, normalize_version, pick_setup_asset, validate_download_url, AssetJson};
+    use super::{
+        cmp_version, normalize_version, pick_setup_asset, validate_download_url, AssetJson,
+    };
     use std::cmp::Ordering;
 
     #[test]

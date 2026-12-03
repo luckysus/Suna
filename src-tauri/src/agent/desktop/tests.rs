@@ -315,8 +315,14 @@ fn desktop_response_exposes_tool_call_audit() {
     assert_eq!(response["tool_calls"][0]["name"], "search_literature");
     assert_eq!(response["tool_calls"][0]["status"], "succeeded");
     assert_eq!(response["duration_ms"], 5000);
-    assert_eq!(response["workflow"]["started_at"], "2026-11-08T16:00:00+00:00");
-    assert_eq!(response["workflow"]["ended_at"], "2026-11-08T16:00:05+00:00");
+    assert_eq!(
+        response["workflow"]["started_at"],
+        "2026-11-08T16:00:00+00:00"
+    );
+    assert_eq!(
+        response["workflow"]["ended_at"],
+        "2026-11-08T16:00:05+00:00"
+    );
 }
 
 #[test]

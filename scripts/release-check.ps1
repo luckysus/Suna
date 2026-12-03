@@ -97,7 +97,7 @@ foreach ($requiredPath in @(
     }
 }
 
-$tauriConfig = Get-Content -LiteralPath $tauriConfigPath -Raw | ConvertFrom-Json
+$tauriConfig = Get-Content -LiteralPath $tauriConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
 $frontendPackage = Get-Content -LiteralPath $packagePath -Raw | ConvertFrom-Json
 $cargoText = Get-Content -LiteralPath $cargoPath -Raw
 $tauriVersion = [string]$tauriConfig.version

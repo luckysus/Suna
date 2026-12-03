@@ -61,8 +61,7 @@ impl McpHttpConfig {
                 "MCP URL must use http or https and include a host".to_string(),
             ));
         }
-        super::host::reject_blocked_mcp_host(url.host_str())
-            .map_err(McpError::InvalidTransport)?;
+        super::host::reject_blocked_mcp_host(url.host_str()).map_err(McpError::InvalidTransport)?;
         if !url.username().is_empty() || url.password().is_some() {
             return Err(McpError::InvalidTransport(
                 "MCP URL must not contain credentials".to_string(),

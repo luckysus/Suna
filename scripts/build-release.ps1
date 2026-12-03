@@ -272,7 +272,7 @@ if (-not (Test-Path -LiteralPath $tauriConfigPath -PathType Leaf)) {
     throw "src-tauri/tauri.conf.json is missing"
 }
 
-$tauriConfig = Get-Content -LiteralPath $tauriConfigPath -Raw | ConvertFrom-Json
+$tauriConfig = Get-Content -LiteralPath $tauriConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
 $version = [string]$tauriConfig.version
 if (-not $version) {
     throw "Tauri version is missing"
@@ -506,6 +506,7 @@ foreach ($metadataFile in @("LICENSE", "NOTICE")) {
 }
 
 $runtimeRoot = Join-Path $rustRoot "target\release"
+$runtimeExecutable = "$($tauriConfig.mainBinaryName).exe"
 $portableName = "Suna-$version-windows-x64-portable"
 $portableStage = Join-Path $buildTempRoot ($portableName + "-" + [Guid]::NewGuid().ToString("N"))
 $portableRoot = Join-Path $portableStage $portableName
@@ -514,13 +515,13 @@ $addonStage = Join-Path $buildTempRoot ($addonName + "-" + [Guid]::NewGuid().ToS
 $addonRoot = Join-Path $addonStage $addonName
 try {
     New-Item -ItemType Directory -Path $portableRoot, $addonRoot -Force | Out-Null
-    Copy-RequiredFile (Join-Path $runtimeRoot "suna.exe") (Join-Path $portableRoot "suna.exe")
+    Copy-RequiredFile (Join-Path $runtimeRoot $runtimeExecutable) (Join-Path $portableRoot $runtimeExecutable)
     if ($Signed) {
         Invoke-Authenticode "Authenticode portable binaries" @(
-            (Join-Path $portableRoot "suna.exe")
+            (Join-Path $portableRoot $runtimeExecutable)
         )
         Assert-AuthenticodeValid "Authenticode portable binaries" @(
-            (Join-Path $portableRoot "suna.exe")
+            (Join-Path $portableRoot $runtimeExecutable)
         )
     }
     Copy-RequiredDirectory (Join-Path $runtimeRoot "domain-packs") (Join-Path $portableRoot "domain-packs")

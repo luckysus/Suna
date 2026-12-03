@@ -91,6 +91,9 @@ ignore = [
     "RUSTSEC-2026-0370", # zvariant
     "RUSTSEC-2026-0371", # zbus_names
     "RUSTSEC-2026-0372", # zvariant_derive
+    # 停止维护公告。日期持久化、定时任务及 SQL 驱动仍使用这些类型，替换需协调迁移。
+    "RUSTSEC-2026-0543", # chrono
+    "RUSTSEC-2026-0555", # chrono-tz
 ]
 
 # --------------------------------------------------------------------------

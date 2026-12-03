@@ -545,6 +545,8 @@ async fn summaries(
         tokio::task::spawn_blocking(move || chat.summaries(&input.q, input.limit.unwrap_or(80)))
             .await
             .map_err(ApiError::storage)??;
+    static INITIAL_HISTORY: std::sync::Once = std::sync::Once::new();
+    INITIAL_HISTORY.call_once(|| log::info!("[desktop] conversation list ready"));
     Ok(Json(summaries))
 }
 

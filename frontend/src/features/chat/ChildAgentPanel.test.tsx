@@ -61,8 +61,8 @@ describe("ChildAgentPanel", () => {
 
   it("ignores children from another parent conversation", async () => {
     vi.mocked(desktop.listAgentChildTurns).mockResolvedValue([{ ...child, parent_conversation_id: "other-conversation" }]);
-    render(<ChildAgentPanel parentRunId="parent-1" parentConversationId="conversation-1" onResolvePermission={vi.fn()} />);
-    expect(await screen.findByText("此运行尚未委派子任务。")).toBeInTheDocument();
+    const { container } = render(<ChildAgentPanel parentRunId="parent-1" parentConversationId="conversation-1" onResolvePermission={vi.fn()} />);
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
     expect(desktop.replayAgentChildTurn).not.toHaveBeenCalled();
   });
 

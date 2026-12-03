@@ -91,6 +91,7 @@ $previousAppData = $env:APPDATA
 $previousLocalAppData = $env:LOCALAPPDATA
 $previousTemp = $env:TEMP
 $previousTmp = $env:TMP
+$previousDesktopDataDir = $env:STEEL_DESKTOP_DATA_DIR
 $temporaryRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("suna-startup-" + [Guid]::NewGuid().ToString("N"))
 
 try {
@@ -105,6 +106,7 @@ try {
         $env:LOCALAPPDATA = Join-Path $roundRoot "local"
         $env:TEMP = Join-Path $roundRoot "temp"
         $env:TMP = $env:TEMP
+        $env:STEEL_DESKTOP_DATA_DIR = Join-Path $roundRoot "steel-desktop"
         New-Item -ItemType Directory -Force -Path $env:APPDATA, $env:LOCALAPPDATA, $env:TEMP | Out-Null
 
         $roundErrorLog = Join-Path $roundRoot "startup-stderr.log"
@@ -129,14 +131,14 @@ try {
                 } catch {
                     # The log file can be momentarily locked while the child appends to it.
                 }
-                if ($logText -match '\[dismiss\] \+') {
+                if ($logText -match '\[desktop\] conversation list ready') {
                     $ready = $true
                     break
                 }
                 Start-Sleep -Milliseconds 50
             }
             if (-not $ready) {
-                throw "Suna did not finish booting (no frontend dismiss mark) within $StartupTimeoutMilliseconds ms"
+                throw "Suna's desktop did not load its conversation list within $StartupTimeoutMilliseconds ms"
             }
             $startupSamples.Add([double]$started.Elapsed.TotalMilliseconds)
 
@@ -170,6 +172,7 @@ try {
     $env:LOCALAPPDATA = $previousLocalAppData
     $env:TEMP = $previousTemp
     $env:TMP = $previousTmp
+    $env:STEEL_DESKTOP_DATA_DIR = $previousDesktopDataDir
     if (Test-Path -LiteralPath $temporaryRoot) {
         Remove-Item -LiteralPath $temporaryRoot -Recurse -Force -ErrorAction SilentlyContinue
     }

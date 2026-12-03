@@ -26,7 +26,9 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: |
+            frontend/package-lock.json
+            steel-frontend/package-lock.json
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
@@ -74,6 +76,13 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
         working-directory: frontend
+
+      - name: Build desktop frontend for the startup benchmark
+        run: |
+          npm ci
+          npm audit
+          npm run build
+        working-directory: steel-frontend
 
       - name: Validate release script contracts
         shell: pwsh

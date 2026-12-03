@@ -23,8 +23,9 @@ foreach ($requiredText in @(
     "tauri.conf.json",
     "identifier",
     "applicationDataDirectory",
-    "suna.sqlite3",
-    "SUNA_DATA_DIR",
+    "mainBinaryName",
+    "steel-agent.sqlite3",
+    "STEEL_DESKTOP_DATA_DIR",
     "function Wait-For-ApplicationReady",
     "Process.HasExited",
     "did not stay alive",
@@ -48,9 +49,9 @@ if ($content -match 'if \(-not \$AllowUnsigned\)\s*\{\s*throw "-RunInstallerSmok
     throw "lifecycle-check.ps1 must allow signed installer smoke tests without -AllowUnsigned"
 }
 
-$config = Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json
-if ([string]$config.mainBinaryName -ne "suna") {
-    throw "Tauri must bundle suna as the main binary"
+$config = Get-Content -LiteralPath $configPath -Raw -Encoding UTF8 | ConvertFrom-Json
+if ([string]::IsNullOrWhiteSpace([string]$config.mainBinaryName)) {
+    throw "Tauri must declare its main binary name"
 }
 
 Write-Output "Lifecycle contract passed."
