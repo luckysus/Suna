@@ -34,6 +34,7 @@ pub(crate) mod secret_commands;
 pub(crate) mod skills_commands;
 pub mod steel_agent_gateway;
 pub(crate) mod steel_commands;
+pub(crate) mod steel_desktop;
 pub(crate) mod storage_commands;
 pub(crate) mod task_commands;
 pub(crate) mod update_commands;
@@ -98,6 +99,7 @@ pub fn run() {
                 crate::storage::data_directory::DataDirectoryState::initialize(app.handle())
                     .map_err(std::io::Error::other)?,
             );
+            update_commands::sweep_temp_installers();
             Ok(())
         })
         .invoke_handler(commands::handler!())

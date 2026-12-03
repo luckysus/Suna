@@ -95,6 +95,8 @@ macro_rules! handler {
             crate::app::storage_commands::settings::get_setting,
             crate::app::storage_commands::settings::set_setting,
             crate::app::update_commands::check_for_updates,
+            crate::app::update_commands::download_update_installer,
+            crate::app::update_commands::install_downloaded_update,
             crate::app::secret_commands::commands::secret_set,
             crate::app::secret_commands::commands::secret_status,
             crate::app::secret_commands::commands::secret_delete,

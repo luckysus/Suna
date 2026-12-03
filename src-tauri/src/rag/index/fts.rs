@@ -306,9 +306,34 @@ fn push_part(parts: &mut Vec<String>, current: &mut String) {
 }
 
 fn contains_cjk(value: &str) -> bool {
-    value
-        .chars()
-        .any(|character| matches!(character as u32, 0x3400..=0x9fff | 0xf900..=0xfaff))
+    value.chars().any(is_cjk)
+}
+
+fn is_cjk(character: char) -> bool {
+    matches!(character as u32, 0x3400..=0x9fff | 0xf900..=0xfaff | 0x20000..=0x323af)
+}
+
+// SQLite's unicode61 treats contiguous Han text as one token. Index adjacent
+// characters as words so a Chinese question can match part of a paragraph.
+pub(crate) fn cjk_index_text(text: &str) -> String {
+    let mut index = String::with_capacity(text.len());
+    let mut previous = None;
+    for ch in text.chars() {
+        if is_cjk(ch) {
+            if let Some(first) = previous {
+                index.push(first);
+                index.push(ch);
+                index.push(' ');
+            } else {
+                index.push(' ');
+            }
+            previous = Some(ch);
+        } else {
+            previous = None;
+            index.push(if ch.is_alphanumeric() { ch } else { ' ' });
+        }
+    }
+    index
 }
 
 fn title_path(value: &str) -> Result<String, FtsError> {

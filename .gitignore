@@ -40,6 +40,7 @@ compute-worker/dist/
 # =========================
 node_modules/
 frontend/dist/
+steel-frontend/dist/
 frontend/.vite/
 frontend/.tools/
 frontend/coverage/
@@ -74,6 +75,7 @@ secrets/
 secret/
 credentials/
 credentials.*
+!src-tauri/src/app/provider_commands/credentials.rs
 service-account*.json
 *.kubeconfig
 kubeconfig

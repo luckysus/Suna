@@ -6,6 +6,7 @@ mod summary;
 pub use basic::{
     belongs_to_workspace, create, delete, get, list, set_archived, set_pinned, update_title,
 };
+pub(crate) use basic::{create_with_id, delete_in_transaction, find_summaries};
 pub use edits::{
     fork_from_anchor, fork_from_message, replace_after_edit, save_snapshot, truncate_after_message,
 };

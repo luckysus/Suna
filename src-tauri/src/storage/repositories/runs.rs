@@ -4,6 +4,7 @@ mod transition;
 
 pub use create::{create, create_in_transaction};
 pub use query::{get, list_nonterminal};
+pub(crate) use transition::finish_in_transaction;
 pub use transition::{complete, finish, transition};
 
 use super::events;

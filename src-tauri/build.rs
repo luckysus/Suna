@@ -1,6 +1,7 @@
 use std::env;
 
 fn main() {
+    println!("cargo:rerun-if-changed=../steel-frontend/dist");
     tauri_build::build();
 
     if env::var_os("CARGO_CFG_WINDOWS").is_some() {

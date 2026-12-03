@@ -28,10 +28,10 @@ if errorlevel 1 (
   )
 )
 
-if not exist "frontend\node_modules" (
+if not exist "steel-frontend\node_modules" (
   echo Installing frontend dependencies...
-  pushd frontend
-  call npm install
+  pushd steel-frontend
+  call npm ci
   if errorlevel 1 (
     popd
     echo npm install failed.

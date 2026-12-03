@@ -71,6 +71,31 @@ pub fn finish(
     assistant_message_id: Option<Uuid>,
     timestamp: DateTime<Utc>,
 ) -> Result<Vec<AgentEventEnvelope>, StorageError> {
+    let transaction = connection
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(storage)?;
+    let events = finish_in_transaction(
+        &transaction,
+        workspace_id,
+        run_id,
+        changed,
+        outcome,
+        assistant_message_id,
+        timestamp,
+    )?;
+    transaction.commit().map_err(storage)?;
+    Ok(events)
+}
+
+pub(crate) fn finish_in_transaction(
+    transaction: &rusqlite::Transaction<'_>,
+    workspace_id: &str,
+    run_id: Uuid,
+    changed: RunStateChanged,
+    outcome: RunOutcome,
+    assistant_message_id: Option<Uuid>,
+    timestamp: DateTime<Utc>,
+) -> Result<Vec<AgentEventEnvelope>, StorageError> {
     validate_workspace(workspace_id)?;
     if is_terminal(changed.previous) {
         return Err(StorageError::new(
@@ -84,10 +109,7 @@ pub fn finish(
             "terminal state and run outcome do not match",
         ));
     }
-    let transaction = connection
-        .transaction_with_behavior(TransactionBehavior::Immediate)
-        .map_err(storage)?;
-    let current = read(&transaction, workspace_id, run_id)?
+    let current = read(transaction, workspace_id, run_id)?
         .ok_or_else(|| StorageError::new("agent_run_not_found", "agent run not found"))?;
     if current.state != changed.previous {
         return Err(StorageError::new(
@@ -103,7 +125,7 @@ pub fn finish(
         ));
     }
     let state_event = super::events::append_in_transaction(
-        &transaction,
+        transaction,
         workspace_id,
         run_id,
         Uuid::new_v4(),
@@ -111,7 +133,7 @@ pub fn finish(
         AgentEventData::RunStateChanged(changed),
     )?;
     let completed_event = super::events::append_in_transaction(
-        &transaction,
+        transaction,
         workspace_id,
         run_id,
         Uuid::new_v4(),
@@ -121,7 +143,6 @@ pub fn finish(
             assistant_message_id,
         }),
     )?;
-    transaction.commit().map_err(storage)?;
     Ok(vec![state_event, completed_event])
 }
 

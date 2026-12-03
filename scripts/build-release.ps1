@@ -328,6 +328,8 @@ try {
         }
         $signArguments = @(
             "run",
+            "--features",
+            "legacy-tools",
             "--bin",
             "sign_domain_package",
             "--",

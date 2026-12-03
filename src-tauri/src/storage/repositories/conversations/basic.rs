@@ -8,24 +8,51 @@ pub fn list(
     workspace_id: &str,
     archived: bool,
 ) -> Result<Vec<Conversation>, String> {
+    list_filtered(conn, workspace_id, archived, "", -1)
+}
+
+pub(crate) fn find_summaries(
+    conn: &Connection,
+    workspace_id: &str,
+    keyword: &str,
+    limit: u32,
+) -> Result<Vec<Conversation>, String> {
+    list_filtered(conn, workspace_id, false, keyword, i64::from(limit))
+}
+
+fn list_filtered(
+    conn: &Connection,
+    workspace_id: &str,
+    archived: bool,
+    keyword: &str,
+    limit: i64,
+) -> Result<Vec<Conversation>, String> {
     let mut stmt = conn
         .prepare(
-            "SELECT id, title, created_at, updated_at, pinned, archived
-             FROM conversations WHERE workspace_id = ?1 AND archived = ?2
-             ORDER BY pinned DESC, updated_at DESC",
+            "SELECT c.id, c.title, c.created_at, c.updated_at, c.pinned, c.archived
+             FROM conversations AS c WHERE c.workspace_id = ?1 AND c.archived = ?2
+             AND (?3 = '' OR instr(lower(c.title), lower(?3)) > 0 OR EXISTS (
+                 SELECT 1 FROM messages AS m
+                 WHERE m.workspace_id = c.workspace_id AND m.conversation_id = c.id
+                   AND instr(lower(m.content), lower(?3)) > 0
+             ))
+             ORDER BY c.pinned DESC, c.updated_at DESC, c.id DESC LIMIT ?4",
         )
         .map_err(|error| error.to_string())?;
     let rows = stmt
-        .query_map(params![workspace_id, i64::from(archived)], |row| {
-            Ok(Conversation {
-                id: row.get(0)?,
-                title: row.get(1)?,
-                created_at: row.get(2)?,
-                updated_at: row.get(3)?,
-                pinned: row.get::<_, i64>(4)? != 0,
-                archived: row.get::<_, i64>(5)? != 0,
-            })
-        })
+        .query_map(
+            params![workspace_id, i64::from(archived), keyword, limit],
+            |row| {
+                Ok(Conversation {
+                    id: row.get(0)?,
+                    title: row.get(1)?,
+                    created_at: row.get(2)?,
+                    updated_at: row.get(3)?,
+                    pinned: row.get::<_, i64>(4)? != 0,
+                    archived: row.get::<_, i64>(5)? != 0,
+                })
+            },
+        )
         .map_err(|error| error.to_string())?;
     rows.collect::<Result<Vec<_>, _>>()
         .map_err(|error| error.to_string())
@@ -56,11 +83,20 @@ pub fn get(
 }
 
 pub fn create(
-    conn: &mut Connection,
+    conn: &Connection,
     workspace_id: &str,
     requested_title: &str,
 ) -> Result<Conversation, String> {
-    let id = Uuid::new_v4().to_string();
+    create_with_id(conn, workspace_id, Uuid::new_v4(), requested_title)
+}
+
+pub(crate) fn create_with_id(
+    conn: &Connection,
+    workspace_id: &str,
+    id: Uuid,
+    requested_title: &str,
+) -> Result<Conversation, String> {
+    let id = id.to_string();
     let timestamp = now();
     let title = title(requested_title, "New conversation");
     conn.execute(
@@ -81,7 +117,7 @@ pub fn create(
 }
 
 pub fn update_title(
-    conn: &mut Connection,
+    conn: &Connection,
     workspace_id: &str,
     conversation_id: &str,
     requested_title: &str,
@@ -103,7 +139,7 @@ pub fn update_title(
 }
 
 pub fn set_pinned(
-    conn: &mut Connection,
+    conn: &Connection,
     workspace_id: &str,
     conversation_id: &str,
     pinned: bool,
@@ -142,7 +178,21 @@ pub fn delete(
     conversation_id: &str,
 ) -> Result<(), String> {
     let tx = conn.transaction().map_err(|error| error.to_string())?;
-    for table in ["messages", "conversation_summaries", "conversation_drafts", "agent_feedback"] {
+    delete_in_transaction(&tx, workspace_id, conversation_id)?;
+    tx.commit().map_err(|error| error.to_string())
+}
+
+pub(crate) fn delete_in_transaction(
+    tx: &rusqlite::Transaction<'_>,
+    workspace_id: &str,
+    conversation_id: &str,
+) -> Result<(), String> {
+    for table in [
+        "messages",
+        "conversation_summaries",
+        "conversation_drafts",
+        "agent_feedback",
+    ] {
         tx.execute(
             &format!("DELETE FROM {table} WHERE workspace_id = ?1 AND conversation_id = ?2"),
             params![workspace_id, conversation_id],
@@ -156,8 +206,7 @@ pub fn delete(
         )
         .map_err(|error| error.to_string())?,
         "conversation",
-    )?;
-    tx.commit().map_err(|error| error.to_string())
+    )
 }
 
 pub fn belongs_to_workspace(

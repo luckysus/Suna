@@ -140,7 +140,7 @@ const zhCN = {
   settingsRestoreSessionCopy: "启动时恢复上次打开的会话。",
   settingsSaveDraftsCopy: "在输入过程中保存未发送的消息草稿。",
   settingsAutoUpdate: "自动检查更新",
-  settingsAutoUpdateCopy: "启动时检查稳定版本更新。",
+  settingsAutoUpdateCopy: "启动时检查稳定版本；发现新版后可在设置中下载并安装。",
   settingsNotifications: "显示运行通知",
   settingsNotificationsCopy: "在 Agent 完成、失败或需要确认时显示通知。",
   settingsShowToolDetailsCopy: "在回答中展开工具调用和执行结果。",

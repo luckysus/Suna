@@ -22,4 +22,4 @@ pub mod storage;
 pub mod tasks;
 pub mod tools;
 
-pub use app::run;
+pub use app::steel_desktop::run;

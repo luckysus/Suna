@@ -1,0 +1,10 @@
+node_modules
+dist
+build
+.vite
+.tools
+.cache
+*.tsbuildinfo
+*.log
+.env
+.env.*

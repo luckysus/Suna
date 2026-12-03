@@ -10,6 +10,17 @@ default-run = "suna"
 [features]
 default = []
 custom-protocol = ["tauri/custom-protocol"]
+legacy-tools = []
+
+[[bin]]
+name = "export_protocol"
+path = "src/bin/export_protocol.rs"
+required-features = ["legacy-tools"]
+
+[[bin]]
+name = "sign_domain_package"
+path = "src/bin/sign_domain_package.rs"
+required-features = ["legacy-tools"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -20,6 +31,7 @@ tauri-build = { version = "2", features = [] }
 indexmap = { version = "1.9", features = ["std"] }
 
 [dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"] }
 tauri = { version = "2", features = [] }
 tauri-plugin-single-instance = "2"
 tauri-plugin-dialog = "2"
@@ -40,7 +52,7 @@ futures-util = "0.3"
 http = "1"
 html5ever = "0.38"
 hnsw_rs = "0.3.4"
-tokio = { version = "1.53", features = ["io-util", "net", "process", "sync", "time"] }
+tokio = { version = "1.53", features = ["io-util", "macros", "net", "process", "sync", "time"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream", "multipart"] }
 reqwest-013 = { package = "reqwest", version = "0.13", default-features = false, features = ["json", "stream"] }
 rustls = { version = "0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
@@ -60,6 +72,7 @@ tiberius = { version = "0.12", default-features = false, features = ["tds73", "c
 tokio-util = { version = "0.7", features = ["compat"] }
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio-rustls", "postgres", "migrate", "macros", "chrono", "uuid"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "tiff"] }
+regex = "1.13.1"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = [

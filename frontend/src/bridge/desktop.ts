@@ -1243,8 +1243,16 @@ export interface UpdateCheckResult {
   latest_version: string | null;
   update_available: boolean;
   release_url: string | null;
+  download_url: string | null;
+  source: string | null;
   published_at: string | null;
   checked_at: string;
+}
+
+export interface UpdateDownloadProgress {
+  percent: number | null;
+  downloaded_bytes: number;
+  total_bytes: number | null;
 }
 
 export interface BackupSummary {
@@ -1928,6 +1936,14 @@ export const desktop = {
   setSetting: (key: string, valueJson: string) =>
     call<void>("set_setting", { key, valueJson }),
   checkForUpdates: () => call<UpdateCheckResult>("check_for_updates"),
+  downloadUpdateInstaller: (downloadUrl: string, version: string) =>
+    call<string>("download_update_installer", { downloadUrl, version }),
+  installDownloadedUpdate: (installerPath: string) =>
+    call<void>("install_downloaded_update", { installerPath }),
+  listenUpdateDownloadProgress: (handler: (progress: UpdateDownloadProgress) => void) =>
+    listen<UpdateDownloadProgress>("update-download-progress", (event) => {
+      if (event?.payload) handler(event.payload);
+    }),
   reportBootTiming: (stage: string, elapsedMs: number) => call<void>("boot_timing", { stage, elapsedMs }),
   listConversations: () => call<Conversation[]>("list_conversations"),
   searchHistory: (request: {
